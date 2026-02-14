@@ -1,0 +1,925 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>知识挑战测验</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@300;400;500;700;900&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Noto Sans SC', sans-serif;
+            background: #0f172a;
+            overflow-x: hidden;
+        }
+        
+        .gradient-bg {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 25%, #f093fb 50%, #f5576c 75%, #4facfe 100%);
+            background-size: 400% 400%;
+            animation: gradientShift 15s ease infinite;
+        }
+        
+        @keyframes gradientShift {
+            0% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+            100% { background-position: 0% 50%; }
+        }
+        
+        .glass-panel {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(20px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25);
+        }
+        
+        .option-card {
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            transform-style: preserve-3d;
+        }
+        
+        .option-card:hover:not(.disabled) {
+            transform: translateY(-2px) scale(1.02);
+            box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
+        }
+        
+        .option-card.selected {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border-color: transparent;
+        }
+        
+        .option-card.correct {
+            background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+            color: white;
+            animation: correctPulse 0.6s ease;
+        }
+        
+        .option-card.wrong {
+            background: linear-gradient(135deg, #ef4444 0%, #dc2626 100%);
+            color: white;
+            animation: shake 0.5s ease;
+        }
+        
+        @keyframes correctPulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+        }
+        
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-10px); }
+            75% { transform: translateX(10px); }
+        }
+        
+        .progress-bar {
+            transition: width 0.5s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        
+        .timer-circle {
+            transition: stroke-dashoffset 1s linear;
+        }
+        
+        .fade-in {
+            animation: fadeIn 0.5s ease-out;
+        }
+        
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        
+        .confetti {
+            position: absolute;
+            width: 10px;
+            height: 10px;
+            background: #ffd700;
+            animation: confetti-fall 3s ease-out forwards;
+        }
+        
+        @keyframes confetti-fall {
+            0% { transform: translateY(-100vh) rotate(0deg); opacity: 1; }
+            100% { transform: translateY(100vh) rotate(720deg); opacity: 0; }
+        }
+        
+        .floating {
+            animation: floating 3s ease-in-out infinite;
+        }
+        
+        @keyframes floating {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(-20px); }
+        }
+        
+        .category-btn {
+            transition: all 0.3s ease;
+        }
+        
+        .category-btn:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 20px 40px rgba(0,0,0,0.2);
+        }
+        
+        .category-btn.active {
+            ring-width: 4px;
+            ring-color: white;
+            transform: scale(1.05);
+        }
+    </style>
+</head>
+<body class="gradient-bg min-h-screen flex items-center justify-center p-4">
+
+    <!-- 主容器 -->
+    <div id="app" class="w-full max-w-4xl">
+        
+        <!-- 开始界面 -->
+        <div id="start-screen" class="glass-panel rounded-3xl p-8 md:p-12 text-center fade-in">
+            <div class="floating mb-8">
+                <div class="w-24 h-24 mx-auto bg-gradient-to-br from-purple-500 to-pink-500 rounded-3xl flex items-center justify-center shadow-2xl transform rotate-3">
+                    <svg class="w-12 h-12 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z"></path>
+                    </svg>
+                </div>
+            </div>
+            
+            <h1 class="text-4xl md:text-6xl font-black text-gray-800 mb-4 tracking-tight">
+                知识挑战
+            </h1>
+            <p class="text-lg text-gray-600 mb-8 max-w-md mx-auto">
+                选择你感兴趣的领域，挑战你的知识储备。准备好开始了吗？
+            </p>
+            
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-8">
+                <button onclick="selectCategory('science')" class="category-btn group relative overflow-hidden rounded-2xl p-6 bg-gradient-to-br from-blue-500 to-cyan-400 text-white" data-category="science">
+                    <div class="relative z-10">
+                        <div class="text-3xl mb-2">🔬</div>
+                        <div class="font-bold text-lg">科学</div>
+                        <div class="text-sm opacity-90">物理、化学、生物</div>
+                    </div>
+                    <div class="absolute inset-0 bg-white opacity-0 group-hover:opacity-20 transition-opacity"></div>
+                </button>
+                
+                <button onclick="selectCategory('history')" class="category-btn group relative overflow-hidden rounded-2xl p-6 bg-gradient-to-br from-amber-500 to-orange-400 text-white" data-category="history">
+                    <div class="relative z-10">
+                        <div class="text-3xl mb-2">🏛️</div>
+                        <div class="font-bold text-lg">历史</div>
+                        <div class="text-sm opacity-90">古今中外的故事</div>
+                    </div>
+                    <div class="absolute inset-0 bg-white opacity-0 group-hover:opacity-20 transition-opacity"></div>
+                </button>
+                
+                <button onclick="selectCategory('tech')" class="category-btn group relative overflow-hidden rounded-2xl p-6 bg-gradient-to-br from-purple-500 to-pink-400 text-white" data-category="tech">
+                    <div class="relative z-10">
+                        <div class="text-3xl mb-2">💻</div>
+                        <div class="font-bold text-lg">科技</div>
+                        <div class="text-sm opacity-90">互联网与未来</div>
+                    </div>
+                    <div class="absolute inset-0 bg-white opacity-0 group-hover:opacity-20 transition-opacity"></div>
+                </button>
+            </div>
+            
+            <div class="flex justify-center gap-4 mb-8">
+                <button onclick="selectCategory('geography')" class="category-btn group relative overflow-hidden rounded-2xl p-6 bg-gradient-to-br from-green-500 to-emerald-400 text-white w-full md:w-auto md:flex-1" data-category="geography">
+                    <div class="relative z-10">
+                        <div class="text-3xl mb-2">🌍</div>
+                        <div class="font-bold text-lg">地理</div>
+                    </div>
+                </button>
+                
+                <button onclick="selectCategory('art')" class="category-btn group relative overflow-hidden rounded-2xl p-6 bg-gradient-to-br from-rose-500 to-red-400 text-white w-full md:w-auto md:flex-1" data-category="art">
+                    <div class="relative z-10">
+                        <div class="text-3xl mb-2">🎨</div>
+                        <div class="font-bold text-lg">艺术</div>
+                    </div>
+                </button>
+            </div>
+            
+            <button id="start-btn" onclick="startQuiz()" disabled class="w-full md:w-auto px-12 py-4 bg-gray-300 text-gray-500 rounded-full font-bold text-lg transition-all transform hover:scale-105 disabled:cursor-not-allowed disabled:transform-none shadow-lg">
+                开始挑战
+            </button>
+        </div>
+
+        <!-- 测验界面 -->
+        <div id="quiz-screen" class="hidden glass-panel rounded-3xl p-6 md:p-10">
+            <!-- 顶部信息栏 -->
+            <div class="flex justify-between items-center mb-6">
+                <div class="flex items-center gap-2">
+                    <span class="text-2xl" id="category-icon">🔬</span>
+                    <span class="font-bold text-gray-700" id="category-name">科学</span>
+                </div>
+                <div class="flex items-center gap-4">
+                    <div class="text-sm font-medium text-gray-500">
+                        问题 <span id="current-question" class="text-purple-600 font-bold text-lg">1</span> / <span id="total-questions">10</span>
+                    </div>
+                    <button onclick="quitQuiz()" class="text-gray-400 hover:text-red-500 transition-colors">
+                        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
+                        </svg>
+                    </button>
+                </div>
+            </div>
+            
+            <!-- 进度条 -->
+            <div class="w-full h-2 bg-gray-200 rounded-full mb-8 overflow-hidden">
+                <div id="progress-bar" class="progress-bar h-full bg-gradient-to-r from-purple-500 to-pink-500 rounded-full" style="width: 0%"></div>
+            </div>
+            
+            <!-- 计时器 -->
+            <div class="flex justify-center mb-8">
+                <div class="relative w-20 h-20">
+                    <svg class="w-full h-full transform -rotate-90">
+                        <circle cx="40" cy="40" r="36" stroke="#e5e7eb" stroke-width="6" fill="none"></circle>
+                        <circle id="timer-circle" cx="40" cy="40" r="36" stroke="#8b5cf6" stroke-width="6" fill="none" 
+                                stroke-dasharray="226" stroke-dashoffset="0" stroke-linecap="round" class="timer-circle"></circle>
+                    </svg>
+                    <div class="absolute inset-0 flex items-center justify-center font-bold text-xl text-gray-700" id="timer-text">30</div>
+                </div>
+            </div>
+            
+            <!-- 问题区域 -->
+            <div id="question-container" class="mb-8">
+                <h2 id="question-text" class="text-2xl md:text-3xl font-bold text-gray-800 mb-6 leading-tight">
+                    加载中...
+                </h2>
+                
+                <div id="options-container" class="grid gap-4">
+                    <!-- 选项将通过JS动态生成 -->
+                </div>
+            </div>
+            
+            <!-- 反馈区域 -->
+            <div id="feedback-area" class="hidden mb-6 p-4 rounded-xl bg-gray-50 border-l-4 border-gray-300">
+                <div class="flex items-start gap-3">
+                    <div id="feedback-icon" class="text-2xl"></div>
+                    <div>
+                        <div id="feedback-title" class="font-bold text-lg mb-1"></div>
+                        <div id="feedback-text" class="text-gray-600"></div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- 控制按钮 -->
+            <div class="flex justify-between items-center">
+                <button id="prev-btn" onclick="previousQuestion()" class="px-6 py-3 text-gray-500 font-medium hover:text-gray-700 transition-colors disabled:opacity-0">
+                    ← 上一题
+                </button>
+                <button id="next-btn" onclick="nextQuestion()" disabled class="px-8 py-3 bg-gradient-to-r from-purple-600 to-pink-600 text-white rounded-full font-bold shadow-lg transform transition-all hover:scale-105 hover:shadow-xl disabled:opacity-50 disabled:cursor-not-allowed disabled:transform-none">
+                    下一题 →
+                </button>
+            </div>
+        </div>
+
+        <!-- 结果界面 -->
+        <div id="result-screen" class="hidden glass-panel rounded-3xl p-8 md:p-12 text-center">
+            <div id="confetti-container" class="fixed inset-0 pointer-events-none overflow-hidden"></div>
+            
+            <div class="mb-8 relative inline-block">
+                <div class="w-32 h-32 mx-auto rounded-full bg-gradient-to-br from-yellow-400 to-orange-500 flex items-center justify-center shadow-2xl animate-bounce">
+                    <span id="result-emoji" class="text-6xl">🏆</span>
+                </div>
+                <div class="absolute -bottom-2 -right-2 w-12 h-12 bg-white rounded-full flex items-center justify-center shadow-lg text-2xl">
+                    ✨
+                </div>
+            </div>
+            
+            <h2 class="text-4xl font-black text-gray-800 mb-2">挑战完成!</h2>
+            <p id="result-message" class="text-xl text-gray-600 mb-8">太棒了！你已经完成了所有题目</p>
+            
+            <div class="grid grid-cols-3 gap-4 mb-8 max-w-lg mx-auto">
+                <div class="bg-white rounded-2xl p-4 shadow-lg">
+                    <div class="text-3xl font-black text-purple-600" id="score-value">0</div>
+                    <div class="text-sm text-gray-500 font-medium">得分</div>
+                </div>
+                <div class="bg-white rounded-2xl p-4 shadow-lg">
+                    <div class="text-3xl font-black text-green-600" id="correct-count">0</div>
+                    <div class="text-sm text-gray-500 font-medium">正确</div>
+                </div>
+                <div class="bg-white rounded-2xl p-4 shadow-lg">
+                    <div class="text-3xl font-black text-blue-600" id="accuracy-value">0%</div>
+                    <div class="text-sm text-gray-500 font-medium">准确率</div>
+                </div>
+            </div>
+            
+            <div class="bg-gradient-to-r from-purple-100 to-pink-100 rounded-2xl p-6 mb-8 max-w-lg mx-auto">
+                <div class="flex items-center justify-between mb-2">
+                    <span class="font-bold text-gray-700">等级评定</span>
+                    <span id="rank-badge" class="px-3 py-1 bg-purple-600 text-white rounded-full text-sm font-bold">新手</span>
+                </div>
+                <div class="w-full h-3 bg-white rounded-full overflow-hidden">
+                    <div id="rank-progress" class="h-full bg-gradient-to-r from-purple-500 to-pink-500 transition-all duration-1000" style="width: 0%"></div>
+                </div>
+                <p id="rank-description" class="text-sm text-gray-600 mt-2 text-left">继续加油，还有进步空间！</p>
+            </div>
+            
+            <div class="flex flex-col md:flex-row gap-4 justify-center">
+                <button onclick="restartQuiz()" class="px-8 py-4 bg-gradient-to-r from-purple-600 to-pink-600 text-white rounded-full font-bold shadow-lg transform transition-all hover:scale-105 hover:shadow-xl">
+                    再试一次
+                </button>
+                <button onclick="backToHome()" class="px-8 py-4 bg-white text-gray-700 border-2 border-gray-200 rounded-full font-bold hover:border-purple-300 hover:text-purple-600 transition-all">
+                    返回首页
+                </button>
+            </div>
+        </div>
+
+    </div>
+
+    <script>
+        // 题库数据
+        const questionBank = {
+            science: [
+                {
+                    question: "光在真空中的传播速度大约是多少？",
+                    options: ["300,000 km/s", "150,000 km/s", "400,000 km/s", "250,000 km/s"],
+                    correct: 0,
+                    explanation: "光速约为299,792公里/秒，通常近似为300,000 km/s。"
+                },
+                {
+                    question: "水的化学式是什么？",
+                    options: ["CO2", "H2O", "O2", "NaCl"],
+                    correct: 1,
+                    explanation: "水由两个氢原子和一个氧原子组成，化学式为H2O。"
+                },
+                {
+                    question: "人体最大的器官是什么？",
+                    options: ["肝脏", "大脑", "皮肤", "心脏"],
+                    correct: 2,
+                    explanation: "皮肤是人体最大的器官，总面积约2平方米。"
+                },
+                {
+                    question: "DNA的双螺旋结构是由谁发现的？",
+                    options: ["爱因斯坦", "沃森和克里克", "达尔文", "牛顿"],
+                    correct: 1,
+                    explanation: "1953年，詹姆斯·沃森和弗朗西斯·克里克发现了DNA的双螺旋结构。"
+                },
+                {
+                    question: "太阳系中最大的行星是？",
+                    options: ["地球", "火星", "木星", "土星"],
+                    correct: 2,
+                    explanation: "木星是太阳系中最大的行星，质量是其他所有行星总和的2.5倍。"
+                },
+                {
+                    question: "原子核由什么组成？",
+                    options: ["质子和电子", "质子和中子", "中子和电子", "离子"],
+                    correct: 1,
+                    explanation: "原子核由带正电的质子和不带电的中子组成。"
+                },
+                {
+                    question: "光合作用主要发生在植物的哪个部位？",
+                    options: ["根部", "茎部", "叶片", "花朵"],
+                    correct: 2,
+                    explanation: "光合作用主要在叶片的叶绿体中进行。"
+                },
+                {
+                    question: "元素周期表中，原子序数为1的元素是？",
+                    options: ["氦", "氢", "锂", "碳"],
+                    correct: 1,
+                    explanation: "氢是元素周期表中的第一个元素，原子序数为1。"
+                }
+            ],
+            history: [
+                {
+                    question: "中国古代四大发明不包括以下哪项？",
+                    options: ["造纸术", "指南针", "火药", "地动仪"],
+                    correct: 3,
+                    explanation: "四大发明是造纸术、指南针、火药和印刷术，地动仪是张衡发明的地震检测仪器。"
+                },
+                {
+                    question: "第二次世界大战结束于哪一年？",
+                    options: ["1943", "1944", "1945", "1946"],
+                    correct: 2,
+                    explanation: "第二次世界大战于1945年结束，日本在8月15日宣布无条件投降。"
+                },
+                {
+                    question: "秦始皇统一六国是在哪一年？",
+                    options: ["公元前221年", "公元前210年", "公元前206年", "公元前202年"],
+                    correct: 0,
+                    explanation: "公元前221年，秦始皇完成统一，建立了中国历史上第一个中央集权制国家。"
+                },
+                {
+                    question: "文艺复兴运动起源于哪个国家？",
+                    options: ["法国", "英国", "意大利", "德国"],
+                    correct: 2,
+                    explanation: "文艺复兴起源于14世纪的意大利，特别是佛罗伦萨。"
+                },
+                {
+                    question: "美国独立战争开始的标志是？",
+                    options: ["波士顿倾茶事件", "莱克星顿的枪声", "独立宣言发表", "约克镇战役"],
+                    correct: 1,
+                    explanation: "1775年4月19日的莱克星顿枪声标志着美国独立战争的开始。"
+                },
+                {
+                    question: "中国古代丝绸之路的起点是？",
+                    options: ["洛阳", "长安（西安）", "南京", "北京"],
+                    correct: 1,
+                    explanation: "丝绸之路通常以西汉时期的长安（今西安）为起点。"
+                }
+            ],
+            tech: [
+                {
+                    question: "互联网的前身ARPANET建立于哪一年？",
+                    options: ["1965", "1969", "1975", "1983"],
+                    correct: 1,
+                    explanation: "ARPANET于1969年建立，是互联网的前身。"
+                },
+                {
+                    question: "世界上第一台电子计算机ENIAC使用的主要电子元件是？",
+                    options: ["晶体管", "集成电路", "电子管", "继电器"],
+                    correct: 2,
+                    explanation: "ENIAC（1945年）使用了约17,468个电子管。"
+                },
+                {
+                    question: "HTTP协议中，状态码404表示？",
+                    options: ["服务器错误", "未授权", "未找到", "重定向"],
+                    correct: 2,
+                    explanation: "404状态码表示服务器无法找到请求的资源。"
+                },
+                {
+                    question: "比特币的创始人中本聪（Satoshi Nakamoto）是？",
+                    options: ["日本人", "美国人", "身份不明", "一个团队"],
+                    correct: 2,
+                    explanation: "中本聪的真实身份至今未知，可能是一个人或一个团队。"
+                },
+                {
+                    question: "摩尔定律指出，集成电路上可容纳的晶体管数量约每多少个月翻一番？",
+                    options: ["12", "18", "24", "36"],
+                    correct: 1,
+                    explanation: "摩尔定律指出集成电路上晶体管数量约每18-24个月翻一番。"
+                },
+                {
+                    question: "世界上第一个网站创建于哪一年？",
+                    options: ["1989", "1991", "1993", "1995"],
+                    correct: 1,
+                    explanation: "蒂姆·伯纳斯-李于1991年8月6日创建了世界上第一个网站。"
+                }
+            ],
+            geography: [
+                {
+                    question: "世界上面积最大的国家是？",
+                    options: ["中国", "美国", "俄罗斯", "加拿大"],
+                    correct: 2,
+                    explanation: "俄罗斯是世界上面积最大的国家，面积约1709.82万平方公里。"
+                },
+                {
+                    question: "世界上最长的河流是？",
+                    options: ["亚马逊河", "尼罗河", "长江", "密西西比河"],
+                    correct: 1,
+                    explanation: "尼罗河全长约6,650公里，是世界上最长的河流。"
+                },
+                {
+                    question: "地球上海拔最高的山峰是？",
+                    options: ["K2", "珠穆朗玛峰", "干城章嘉峰", "洛子峰"],
+                    correct: 1,
+                    explanation: "珠穆朗玛峰海拔8,848.86米，是世界最高峰。"
+                },
+                {
+                    question: "世界上最大的沙漠是？",
+                    options: ["撒哈拉沙漠", "阿拉伯沙漠", "戈壁沙漠", "南极沙漠"],
+                    correct: 3,
+                    explanation: "南极沙漠面积约1,400万平方公里，是世界上最大的沙漠。"
+                },
+                {
+                    question: "赤道穿过的大陆有几个？",
+                    options: ["2个", "3个", "4个", "5个"],
+                    correct: 1,
+                    explanation: "赤道穿过南美洲、非洲和亚洲（岛屿），共3个大陆。"
+                }
+            ],
+            art: [
+                {
+                    question: "《蒙娜丽莎》的作者是？",
+                    options: ["米开朗基罗", "拉斐尔", "达·芬奇", "梵高"],
+                    correct: 2,
+                    explanation: "《蒙娜丽莎》是列奥纳多·达·芬奇在1503-1519年间创作的。"
+                },
+                {
+                    question: "中国古代书法中，'书圣'指的是谁？",
+                    options: ["颜真卿", "柳公权", "王羲之", "苏轼"],
+                    correct: 2,
+                    explanation: "王羲之被尊为'书圣'，代表作《兰亭序》被誉为'天下第一行书'。"
+                },
+                {
+                    question: "印象派绘画的代表人物是？",
+                    options: ["毕加索", "莫奈", "达利", "伦勃朗"],
+                    correct: 1,
+                    explanation: "克劳德·莫奈是印象派的创始人之一，代表作《日出·印象》。"
+                },
+                {
+                    question: "贝多芬的第九交响曲又称为什么？",
+                    options: ["命运交响曲", "田园交响曲", "合唱交响曲", "英雄交响曲"],
+                    correct: 2,
+                    explanation: "第九交响曲《合唱交响曲》末乐章加入了人声合唱《欢乐颂》。"
+                },
+                {
+                    question: "京剧的四大名旦不包括？",
+                    options: ["梅兰芳", "程砚秋", "尚小云", "周信芳"],
+                    correct: 3,
+                    explanation: "四大名旦是梅兰芳、程砚秋、尚小云、荀慧生，周信芳是著名老生演员。"
+                }
+            ]
+        };
+
+        // 应用状态
+        let currentState = {
+            category: null,
+            questions: [],
+            currentIndex: 0,
+            answers: [],
+            score: 0,
+            timer: null,
+            timeLeft: 30,
+            selectedOption: null,
+            hasAnswered: false
+        };
+
+        // 选择分类
+        function selectCategory(category) {
+            currentState.category = category;
+            
+            // 更新UI
+            document.querySelectorAll('.category-btn').forEach(btn => {
+                btn.classList.remove('active', 'ring-4', 'ring-white');
+                if (btn.dataset.category === category) {
+                    btn.classList.add('active', 'ring-4', 'ring-white');
+                }
+            });
+            
+            // 启用开始按钮
+            const startBtn = document.getElementById('start-btn');
+            startBtn.disabled = false;
+            startBtn.classList.remove('bg-gray-300', 'text-gray-500');
+            startBtn.classList.add('bg-gradient-to-r', 'from-purple-600', 'to-pink-600', 'text-white', 'hover:shadow-xl');
+        }
+
+        // 开始测验
+        function startQuiz() {
+            if (!currentState.category) return;
+            
+            // 随机选择8道题
+            const allQuestions = questionBank[currentState.category];
+            currentState.questions = shuffleArray([...allQuestions]).slice(0, 8);
+            currentState.currentIndex = 0;
+            currentState.answers = new Array(currentState.questions.length).fill(null);
+            currentState.score = 0;
+            
+            // 更新分类图标和名称
+            const categoryInfo = {
+                science: { icon: '🔬', name: '科学' },
+                history: { icon: '🏛️', name: '历史' },
+                tech: { icon: '💻', name: '科技' },
+                geography: { icon: '🌍', name: '地理' },
+                art: { icon: '🎨', name: '艺术' }
+            };
+            
+            document.getElementById('category-icon').textContent = categoryInfo[currentState.category].icon;
+            document.getElementById('category-name').textContent = categoryInfo[currentState.category].name;
+            document.getElementById('total-questions').textContent = currentState.questions.length;
+            
+            // 切换界面
+            document.getElementById('start-screen').classList.add('hidden');
+            document.getElementById('quiz-screen').classList.remove('hidden');
+            document.getElementById('quiz-screen').classList.add('fade-in');
+            
+            loadQuestion();
+        }
+
+        // 加载题目
+        function loadQuestion() {
+            const question = currentState.questions[currentState.currentIndex];
+            currentState.hasAnswered = currentState.answers[currentState.currentIndex] !== null;
+            currentState.selectedOption = currentState.answers[currentState.currentIndex];
+            
+            // 更新进度
+            document.getElementById('current-question').textContent = currentState.currentIndex + 1;
+            const progress = ((currentState.currentIndex) / currentState.questions.length) * 100;
+            document.getElementById('progress-bar').style.width = progress + '%';
+            
+            // 更新题目
+            document.getElementById('question-text').textContent = question.question;
+            
+            // 生成选项
+            const optionsContainer = document.getElementById('options-container');
+            optionsContainer.innerHTML = '';
+            
+            question.options.forEach((option, index) => {
+                const btn = document.createElement('button');
+                btn.className = `option-card w-full p-4 text-left rounded-xl border-2 border-gray-200 bg-white hover:border-purple-300 relative overflow-hidden ${currentState.hasAnswered ? 'disabled' : ''}`;
+                btn.onclick = () => selectOption(index);
+                
+                // 如果已经回答过，显示正确/错误状态
+                if (currentState.hasAnswered) {
+                    if (index === question.correct) {
+                        btn.classList.add('correct');
+                    } else if (index === currentState.selectedOption && index !== question.correct) {
+                        btn.classList.add('wrong');
+                    }
+                    btn.disabled = true;
+                } else if (index === currentState.selectedOption) {
+                    btn.classList.add('selected');
+                }
+                
+                btn.innerHTML = `
+                    <div class="flex items-center gap-4">
+                        <div class="w-8 h-8 rounded-full bg-gray-100 flex items-center justify-center font-bold text-gray-600 ${currentState.hasAnswered && index === question.correct ? 'bg-white text-green-600' : ''} ${currentState.hasAnswered && index === currentState.selectedOption && index !== question.correct ? 'bg-white text-red-600' : ''} ${!currentState.hasAnswered && index === currentState.selectedOption ? 'bg-white text-purple-600' : ''}">
+                            ${String.fromCharCode(65 + index)}
+                        </div>
+                        <span class="font-medium text-lg">${option}</span>
+                    </div>
+                `;
+                
+                optionsContainer.appendChild(btn);
+            });
+            
+            // 更新按钮状态
+            document.getElementById('prev-btn').disabled = currentState.currentIndex === 0;
+            document.getElementById('prev-btn').style.opacity = currentState.currentIndex === 0 ? '0' : '1';
+            
+            const nextBtn = document.getElementById('next-btn');
+            if (currentState.currentIndex === currentState.questions.length - 1) {
+                nextBtn.textContent = '查看结果 →';
+            } else {
+                nextBtn.textContent = '下一题 →';
+            }
+            nextBtn.disabled = !currentState.hasAnswered;
+            
+            // 显示/隐藏反馈
+            const feedbackArea = document.getElementById('feedback-area');
+            if (currentState.hasAnswered) {
+                feedbackArea.classList.remove('hidden');
+                const isCorrect = currentState.selectedOption === question.correct;
+                document.getElementById('feedback-icon').textContent = isCorrect ? '✅' : '❌';
+                document.getElementById('feedback-title').textContent = isCorrect ? '回答正确！' : '回答错误';
+                document.getElementById('feedback-title').className = `font-bold text-lg mb-1 ${isCorrect ? 'text-green-600' : 'text-red-600'}`;
+                document.getElementById('feedback-text').textContent = question.explanation;
+                feedbackArea.className = `mb-6 p-4 rounded-xl border-l-4 ${isCorrect ? 'bg-green-50 border-green-500' : 'bg-red-50 border-red-500'}`;
+            } else {
+                feedbackArea.classList.add('hidden');
+            }
+            
+            // 重置计时器
+            resetTimer();
+        }
+
+        // 选择选项
+        function selectOption(index) {
+            if (currentState.hasAnswered) return;
+            
+            currentState.selectedOption = index;
+            currentState.answers[currentState.currentIndex] = index;
+            currentState.hasAnswered = true;
+            
+            const question = currentState.questions[currentState.currentIndex];
+            const isCorrect = index === question.correct;
+            
+            if (isCorrect) {
+                currentState.score += 10 + Math.ceil(currentState.timeLeft / 3); // 基础分+时间奖励
+            }
+            
+            // 更新UI显示正确/错误
+            const buttons = document.querySelectorAll('.option-card');
+            buttons.forEach((btn, i) => {
+                btn.classList.add('disabled');
+                btn.disabled = true;
+                if (i === question.correct) {
+                    btn.classList.add('correct');
+                } else if (i === index && !isCorrect) {
+                    btn.classList.add('wrong');
+                }
+                if (i === index) {
+                    btn.classList.add('selected');
+                }
+            });
+            
+            // 显示反馈
+            const feedbackArea = document.getElementById('feedback-area');
+            feedbackArea.classList.remove('hidden');
+            document.getElementById('feedback-icon').textContent = isCorrect ? '✅' : '❌';
+            document.getElementById('feedback-title').textContent = isCorrect ? '回答正确！' : '回答错误';
+            document.getElementById('feedback-title').className = `font-bold text-lg mb-1 ${isCorrect ? 'text-green-600' : 'text-red-600'}`;
+            document.getElementById('feedback-text').textContent = question.explanation;
+            feedbackArea.className = `mb-6 p-4 rounded-xl border-l-4 ${isCorrect ? 'bg-green-50 border-green-500' : 'bg-red-50 border-red-500'}`;
+            
+            // 启用下一题按钮
+            document.getElementById('next-btn').disabled = false;
+            
+            // 清除计时器
+            clearInterval(currentState.timer);
+        }
+
+        // 计时器功能
+        function resetTimer() {
+            clearInterval(currentState.timer);
+            currentState.timeLeft = 30;
+            updateTimerDisplay();
+            
+            currentState.timer = setInterval(() => {
+                currentState.timeLeft--;
+                updateTimerDisplay();
+                
+                if (currentState.timeLeft <= 0) {
+                    clearInterval(currentState.timer);
+                    // 时间到，自动选择错误
+                    if (!currentState.hasAnswered) {
+                        selectOption(-1); // -1表示超时
+                    }
+                }
+            }, 1000);
+        }
+
+        function updateTimerDisplay() {
+            document.getElementById('timer-text').textContent = currentState.timeLeft;
+            const circle = document.getElementById('timer-circle');
+            const circumference = 2 * Math.PI * 36; // r=36
+            const offset = circumference - (currentState.timeLeft / 30) * circumference;
+            circle.style.strokeDashoffset = offset;
+            
+            // 时间少于10秒变红色
+            if (currentState.timeLeft <= 10) {
+                circle.style.stroke = '#ef4444';
+            } else {
+                circle.style.stroke = '#8b5cf6';
+            }
+        }
+
+        // 上一题
+        function previousQuestion() {
+            if (currentState.currentIndex > 0) {
+                currentState.currentIndex--;
+                loadQuestion();
+            }
+        }
+
+        // 下一题
+        function nextQuestion() {
+            if (currentState.currentIndex < currentState.questions.length - 1) {
+                currentState.currentIndex++;
+                loadQuestion();
+            } else {
+                showResults();
+            }
+        }
+
+        // 显示结果
+        function showResults() {
+            clearInterval(currentState.timer);
+            
+            document.getElementById('quiz-screen').classList.add('hidden');
+            document.getElementById('result-screen').classList.remove('hidden');
+            document.getElementById('result-screen').classList.add('fade-in');
+            
+            // 计算统计数据
+            let correctCount = 0;
+            currentState.answers.forEach((answer, index) => {
+                if (answer === currentState.questions[index].correct) {
+                    correctCount++;
+                }
+            });
+            
+            const accuracy = Math.round((correctCount / currentState.questions.length) * 100);
+            
+            // 更新显示
+            animateValue('score-value', 0, currentState.score, 1500);
+            animateValue('correct-count', 0, correctCount, 1500);
+            
+            setTimeout(() => {
+                document.getElementById('accuracy-value').textContent = accuracy + '%';
+            }, 500);
+            
+            // 评级系统
+            let rank, emoji, description, progress;
+            if (accuracy >= 90) {
+                rank = '大师';
+                emoji = '👑';
+                description = '太惊人了！你是这个领域的专家！';
+                progress = '100%';
+                createConfetti();
+            } else if (accuracy >= 70) {
+                rank = '专家';
+                emoji = '🏆';
+                description = '表现优秀！你的知识储备很丰富。';
+                progress = '75%';
+                createConfetti();
+            } else if (accuracy >= 50) {
+                rank = '学者';
+                emoji = '📚';
+                description = '不错的成绩！继续学习可以做得更好。';
+                progress = '50%';
+            } else {
+                rank = '新手';
+                emoji = '🌱';
+                description = '刚开始的旅程，再接再厉！';
+                progress = '25%';
+            }
+            
+            document.getElementById('result-emoji').textContent = emoji;
+            document.getElementById('rank-badge').textContent = rank;
+            document.getElementById('rank-description').textContent = description;
+            setTimeout(() => {
+                document.getElementById('rank-progress').style.width = progress;
+            }, 300);
+        }
+
+        // 数字动画
+        function animateValue(id, start, end, duration) {
+            const obj = document.getElementById(id);
+            const range = end - start;
+            const minTimer = 50;
+            let stepTime = Math.abs(Math.floor(duration / range));
+            stepTime = Math.max(stepTime, minTimer);
+            
+            let startTime = new Date().getTime();
+            let endTime = startTime + duration;
+            let timer;
+            
+            function run() {
+                let now = new Date().getTime();
+                let remaining = Math.max((endTime - now) / duration, 0);
+                let value = Math.round(end - (remaining * range));
+                obj.innerHTML = value;
+                if (value == end) {
+                    clearInterval(timer);
+                }
+            }
+            
+            timer = setInterval(run, stepTime);
+            run();
+        }
+
+        // 创建彩纸效果
+        function createConfetti() {
+            const container = document.getElementById('confetti-container');
+            const colors = ['#ff0000', '#00ff00', '#0000ff', '#ffff00', '#ff00ff', '#00ffff'];
+            
+            for (let i = 0; i < 50; i++) {
+                setTimeout(() => {
+                    const confetti = document.createElement('div');
+                    confetti.className = 'confetti';
+                    confetti.style.left = Math.random() * 100 + '%';
+                    confetti.style.backgroundColor = colors[Math.floor(Math.random() * colors.length)];
+                    confetti.style.animationDuration = (Math.random() * 2 + 2) + 's';
+                    confetti.style.borderRadius = Math.random() > 0.5 ? '50%' : '0';
+                    container.appendChild(confetti);
+                    
+                    setTimeout(() => confetti.remove(), 4000);
+                }, i * 50);
+            }
+        }
+
+        // 重新开始
+        function restartQuiz() {
+            document.getElementById('result-screen').classList.add('hidden');
+            document.getElementById('confetti-container').innerHTML = '';
+            startQuiz();
+        }
+
+        // 返回首页
+        function backToHome() {
+            document.getElementById('result-screen').classList.add('hidden');
+            document.getElementById('start-screen').classList.remove('hidden');
+            document.getElementById('start-screen').classList.add('fade-in');
+            
+            // 重置选择
+            currentState.category = null;
+            document.querySelectorAll('.category-btn').forEach(btn => {
+                btn.classList.remove('active', 'ring-4', 'ring-white');
+            });
+            
+            const startBtn = document.getElementById('start-btn');
+            startBtn.disabled = true;
+            startBtn.classList.add('bg-gray-300', 'text-gray-500');
+            startBtn.classList.remove('bg-gradient-to-r', 'from-purple-600', 'to-pink-600', 'text-white', 'hover:shadow-xl');
+        }
+
+        // 退出测验
+        function quitQuiz() {
+            if (confirm('确定要退出测验吗？当前进度将不会保存。')) {
+                clearInterval(currentState.timer);
+                backToHome();
+            }
+        }
+
+        // 辅助函数：打乱数组
+        function shuffleArray(array) {
+            for (let i = array.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [array[i], array[j]] = [array[j], array[i]];
+            }
+            return array;
+        }
+
+        // 键盘快捷键
+        document.addEventListener('keydown', (e) => {
+            if (document.getElementById('quiz-screen').classList.contains('hidden')) return;
+            
+            if (e.key >= '1' && e.key <= '4') {
+                const index = parseInt(e.key) - 1;
+                if (!currentState.hasAnswered && index < currentState.questions[currentState.currentIndex].options.length) {
+                    selectOption(index);
+                }
+            } else if (e.key === 'ArrowLeft' && !document.getElementById('prev-btn').disabled) {
+                previousQuestion();
+            } else if (e.key === 'ArrowRight' && !document.getElementById('next-btn').disabled) {
+                nextQuestion();
+            }
+        });
+    </script>
+</body>
+</html>
